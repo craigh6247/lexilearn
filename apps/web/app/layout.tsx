@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@lexilearn/ui/theme/global.css';
+import { AppNav } from '../components/AppNav.tsx';
 import { Providers } from './providers/Providers.tsx';
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export const viewport: Viewport = {
 const RootLayout = ({ children }: { children: ReactNode }) => (
   <html lang="en" data-theme="cream" data-size="default">
     <body>
-      <Providers>{children}</Providers>
+      <Providers>
+        <AppNav />
+        {children}
+      </Providers>
     </body>
   </html>
 );
