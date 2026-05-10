@@ -2,8 +2,9 @@
 
 /**
  * LLM Web Worker shell. Runs Transformers.js text-generation off the main thread
- * (NFR-07). Default model: `onnx-community/gemma-4-E2B-it-ONNX` (matches the
- * webml-community Gemma 4 WebGPU reference).
+ * (NFR-07). Default model is set by the caller — see apps/web/app/providers/
+ * LlmProvider.tsx for the active choice (currently Gemma 3 1B; downgraded from
+ * Gemma 4 E2B for memory headroom on consumer GPUs).
  *
  * Pure logic in ./logic/. Tested by Playwright integration only (worker shells
  * cannot be unit-tested without mocking WebGPU; per-package coverage gate

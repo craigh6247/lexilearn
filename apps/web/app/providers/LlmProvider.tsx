@@ -13,11 +13,13 @@ import {
 } from 'react';
 import { useBackend } from './BackendProvider.tsx';
 
-// Gemma 4 E2B (multimodal: text + audio) via Transformers.js v4. Matches the
-// webml-community Gemma 4 WebGPU reference space.
-// https://huggingface.co/spaces/webml-community/Gemma-4-WebGPU
-// ~1.5–2GB download (q4f16 decoder), then cached in the browser Cache API.
-const DEFAULT_MODEL_ID = 'onnx-community/gemma-4-E2B-it-ONNX';
+// Gemma 3 1B via Transformers.js v4 — pure text-only, ~730MB at q4f16.
+// Was Gemma 4 E2B (~3.2GB total: 1.5GB decoder + 1.5GB embed + multimodal
+// encoders) but that OOM-killed Chrome tabs on Apple Silicon once KV cache +
+// page memory was added. Gemma 3 1B fits with headroom and matches PRD §7.6's
+// Gemma-3-family target. If quality is too low, the user can opt into cloud
+// LLM via /settings (OpenAI / Anthropic) which bypasses local memory.
+const DEFAULT_MODEL_ID = 'onnx-community/gemma-3-1b-it-ONNX';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
