@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@convex-dev/auth": "0.0.79",
+    "@fontsource/atkinson-hyperlegible": "5.2.8",
     "convex": "1.18.2",
     "next": "16.2.6",
     "react": "19.0.0",
