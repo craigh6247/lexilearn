@@ -36,7 +36,7 @@ export interface LlmAdapter {
     backend: Backend;
     modelId: string;
     onProgress?: (report: ProgressReport) => void;
-  }): Promise<void>;
+  }): Promise<{ loadDurationMs: number; fromCache: boolean }>;
   generateTutorResponse(
     pack: ContentPack,
     sessionContext: SessionContext,
@@ -75,7 +75,7 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
     accumulated?: string;
   };
   const pending = new Map<string, Pending>();
-  let initResolve: (() => void) | null = null;
+  let initResolve: ((info: { loadDurationMs: number; fromCache: boolean }) => void) | null = null;
   let initReject: ((err: Error) => void) | null = null;
 
   const ensureWorker = (): Worker => {
@@ -90,7 +90,7 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
         onProgress?.(msg.report);
         return;
       case 'ready':
-        initResolve?.();
+        initResolve?.({ loadDurationMs: msg.loadDurationMs, fromCache: msg.fromCache });
         initResolve = null;
         initReject = null;
         return;
@@ -144,7 +144,7 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
       worker = factory();
       worker.addEventListener('message', handleMessage);
       onProgress = progressCb;
-      return new Promise<void>((resolve, reject) => {
+      return new Promise<{ loadDurationMs: number; fromCache: boolean }>((resolve, reject) => {
         initResolve = resolve;
         initReject = reject;
         post({ kind: 'init', backend, modelId });

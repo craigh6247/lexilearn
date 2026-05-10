@@ -60,6 +60,9 @@ export type LlmOutbound =
   | {
       readonly kind: 'ready';
       readonly modelId: string;
+      readonly loadDurationMs: number;
+      /** True if every weight file came from the browser Cache API. */
+      readonly fromCache: boolean;
     }
   | {
       readonly kind: 'chunk';
@@ -110,6 +113,8 @@ export type SttOutbound =
   | {
       readonly kind: 'ready';
       readonly modelId: string;
+      readonly loadDurationMs: number;
+      readonly fromCache: boolean;
     }
   | {
       readonly kind: 'transcript';

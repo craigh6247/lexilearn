@@ -11,7 +11,10 @@ export interface SttTranscribeOptions {
 }
 
 export interface SttAdapter {
-  init(opts: { backend: Backend; onProgress?: (report: ProgressReport) => void }): Promise<void>;
+  init(opts: {
+    backend: Backend;
+    onProgress?: (report: ProgressReport) => void;
+  }): Promise<{ loadDurationMs: number; fromCache: boolean }>;
   /** Decode an audio blob (any format browser supports), then transcribe. */
   transcribeBlob(
     blob: Blob,
@@ -43,7 +46,7 @@ export const createSttAdapter = (options: SttAdapterOptions = {}): SttAdapter =>
     reject: (e: Error) => void;
   };
   const pending = new Map<string, Pending>();
-  let initResolve: (() => void) | null = null;
+  let initResolve: ((info: { loadDurationMs: number; fromCache: boolean }) => void) | null = null;
   let initReject: ((e: Error) => void) | null = null;
 
   const handleMessage = (event: MessageEvent<SttOutbound>): void => {
@@ -53,7 +56,7 @@ export const createSttAdapter = (options: SttAdapterOptions = {}): SttAdapter =>
         onProgress?.(msg.report);
         return;
       case 'ready':
-        initResolve?.();
+        initResolve?.({ loadDurationMs: msg.loadDurationMs, fromCache: msg.fromCache });
         initResolve = null;
         initReject = null;
         return;
@@ -102,7 +105,7 @@ export const createSttAdapter = (options: SttAdapterOptions = {}): SttAdapter =>
       worker = factory();
       worker.addEventListener('message', handleMessage);
       onProgress = cb;
-      return new Promise<void>((resolve, reject) => {
+      return new Promise<{ loadDurationMs: number; fromCache: boolean }>((resolve, reject) => {
         initResolve = resolve;
         initReject = reject;
         post({ kind: 'init', backend, modelId });

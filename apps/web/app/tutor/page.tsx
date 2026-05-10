@@ -99,6 +99,21 @@ const TutorPage = () => {
             >
               Level: <strong>{level}</strong> · Topic: <strong>{topicTag}</strong>
             </p>
+            {llm.loadInfo ? (
+              <p
+                style={{
+                  marginTop: 'var(--space-xs)',
+                  marginBottom: 0,
+                  fontSize: 'var(--text-caption)',
+                  color: llm.loadInfo.fromCache
+                    ? 'var(--color-success)'
+                    : 'var(--color-text-muted)',
+                }}
+              >
+                Model {llm.loadInfo.fromCache ? 'loaded from cache' : 'downloaded'} in{' '}
+                {(llm.loadInfo.loadDurationMs / 1000).toFixed(1)}s · cached for next time
+              </p>
+            ) : null}
           </div>
           <button
             type="button"

@@ -21,11 +21,18 @@ const DEFAULT_MODEL_ID = 'onnx-community/gemma-4-E2B-it-ONNX';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
+export interface LoadInfo {
+  readonly loadDurationMs: number;
+  readonly fromCache: boolean;
+}
+
 interface LlmContextValue {
   readonly status: Status;
   readonly progress: ProgressReport | undefined;
   readonly error: string | undefined;
   readonly modelId: string;
+  /** Set after `init` resolves. Tells the UI whether the load was a cache hit. */
+  readonly loadInfo: LoadInfo | undefined;
   /** Initialise the adapter (model download starts). Idempotent. */
   ensureReady: () => Promise<void>;
   /** Available only when status === 'ready'. */
@@ -41,6 +48,7 @@ export const LlmProvider = ({ children }: { children: ReactNode }) => {
   const [error, setError] = useState<string | undefined>(undefined);
   const adapterRef = useRef<LlmAdapter | null>(null);
   const initInFlightRef = useRef<Promise<void> | null>(null);
+  const [loadInfo, setLoadInfo] = useState<LoadInfo | undefined>(undefined);
 
   const ensureReady = useCallback(async () => {
     if (!backend) {
@@ -52,16 +60,17 @@ export const LlmProvider = ({ children }: { children: ReactNode }) => {
     setError(undefined);
     initInFlightRef.current = (async () => {
       try {
-        // Lazy chunk — keeps WebLLM (and onnxruntime via the worker entry) out
-        // of the page entry bundle.
+        // Lazy chunk — keeps Transformers.js (and onnxruntime-web via the worker
+        // entry) out of the page entry bundle.
         const mod = await import('@lexilearn/workers/llm');
         const adapter = mod.createLlmAdapter();
         adapterRef.current = adapter;
-        await adapter.init({
+        const info = await adapter.init({
           backend,
           modelId: DEFAULT_MODEL_ID,
           onProgress: (report) => setProgress(report),
         });
+        setLoadInfo(info);
         setStatus('ready');
         setProgress(undefined);
       } catch (err: unknown) {
@@ -90,10 +99,11 @@ export const LlmProvider = ({ children }: { children: ReactNode }) => {
       progress,
       error,
       modelId: DEFAULT_MODEL_ID,
+      loadInfo,
       ensureReady,
       adapter: status === 'ready' && adapterRef.current ? adapterRef.current : undefined,
     }),
-    [status, progress, error, ensureReady],
+    [status, progress, error, loadInfo, ensureReady],
   );
 
   return <LlmContext.Provider value={value}>{children}</LlmContext.Provider>;

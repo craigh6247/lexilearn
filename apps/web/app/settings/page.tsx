@@ -2,7 +2,7 @@
 
 import { Banner, Card } from '@lexilearn/ui';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { isConvexLive } from '../providers/ConvexProvider.tsx';
 import { usePack } from '../providers/PackProvider.tsx';
 import { useSettings } from '../providers/SettingsProvider.tsx';
@@ -171,6 +171,13 @@ const SettingsPage = () => {
         ) : null}
       </Section>
 
+      <Section
+        title="Cached AI models"
+        description="Model weights live in the browser Cache API after first load. Clear them to force a fresh download next session — useful if a model is corrupted or you want to switch quantisation."
+      >
+        <ClearModelsButton />
+      </Section>
+
       <Section title="Documentation">
         <ul
           style={{
@@ -283,5 +290,81 @@ const RadioRow = ({ name, label, value, onChange, options }: RadioRowProps) => (
     </div>
   </fieldset>
 );
+
+/**
+ * Clears every Cache API entry whose URL points at a known model host. Forces
+ * the next worker init to re-download. Reports what it deleted.
+ */
+const MODEL_HOSTS = ['huggingface.co', 'cdn-lfs.huggingface.co', 'cdn-lfs.hf.co'] as const;
+
+const ClearModelsButton = (): ReactNode => {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | undefined>(undefined);
+
+  const clear = async (): Promise<void> => {
+    setBusy(true);
+    setResult(undefined);
+    try {
+      let deleted = 0;
+      const cacheNames = await window.caches.keys();
+      for (const name of cacheNames) {
+        const cache = await window.caches.open(name);
+        const requests = await cache.keys();
+        for (const req of requests) {
+          if (MODEL_HOSTS.some((host) => req.url.includes(host))) {
+            const ok = await cache.delete(req);
+            if (ok) deleted++;
+          }
+        }
+      }
+      setResult(
+        deleted === 0
+          ? 'Nothing cached yet — load the tutor to download models.'
+          : `Cleared ${deleted} cached file${deleted === 1 ? '' : 's'}. Next tutor session will re-download.`,
+      );
+    } catch (err) {
+      setResult(`Couldn't clear cache: ${err instanceof Error ? err.message : 'unknown error'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+      <button
+        type="button"
+        onClick={() => void clear()}
+        disabled={busy}
+        style={{
+          minHeight: 48,
+          padding: 'var(--space-sm) var(--space-lg)',
+          backgroundColor: 'var(--color-bg-surface)',
+          color: 'var(--color-danger)',
+          border: '2px solid var(--color-danger)',
+          borderRadius: 'var(--radius-md)',
+          fontFamily: 'var(--font-default)',
+          fontSize: 'var(--text-body)',
+          fontWeight: 700,
+          cursor: busy ? 'not-allowed' : 'pointer',
+          opacity: busy ? 0.5 : 1,
+          alignSelf: 'flex-start',
+        }}
+      >
+        {busy ? 'Clearing…' : 'Clear cached AI models'}
+      </button>
+      {result ? (
+        <p
+          style={{
+            margin: 0,
+            fontSize: 'var(--text-body)',
+            color: 'var(--color-text-secondary)',
+          }}
+        >
+          {result}
+        </p>
+      ) : null}
+    </div>
+  );
+};
 
 export default SettingsPage;

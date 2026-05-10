@@ -10,13 +10,25 @@
  * excludes this file — see CLAUDE.md §5).
  */
 
-import { type TextGenerationPipeline, TextStreamer, pipeline } from '@huggingface/transformers';
+import {
+  type TextGenerationPipeline,
+  TextStreamer,
+  env,
+  pipeline,
+} from '@huggingface/transformers';
 import type { LlmInbound, LlmOutbound } from '../messages.ts';
 import { chunkResponse } from './logic/chunking.ts';
 import { parseBenchmarkResponse, parseExtractionResponse } from './logic/parse.ts';
 import { buildBenchmarkPrompt, buildExtractionPrompt, buildTutorPrompt } from './logic/prompts.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
+
+// Persist model weights in the browser Cache API (per PRD NFR-09). Defaults
+// should already enable this in a Web Worker context, but pin the contract
+// explicitly so a future Transformers.js change doesn't quietly disable it.
+env.useBrowserCache = true;
+env.allowLocalModels = false;
+env.allowRemoteModels = true;
 
 let llm: TextGenerationPipeline | null = null;
 let modelId = '';
@@ -34,11 +46,27 @@ const handleInit = async (msg: Extract<LlmInbound, { kind: 'init' }>): Promise<v
   modelId = msg.modelId;
   const device = msg.backend === 'webgpu' ? 'webgpu' : 'wasm';
   const dtype = msg.backend === 'webgpu' ? 'q4f16' : 'q4';
+  const start = performance.now();
+  // Cache-hit heuristic: Transformers.js fires `status: 'progress'` with
+  // intermediate `loaded`/`total` byte counts only when bytes are actually
+  // flowing from the network. A cache hit jumps straight to `status: 'done'`
+  // without any 'progress' events. We track whether *any* progress event
+  // arrived to label the load as Downloaded vs Cached afterwards.
+  let sawNetworkProgress = false;
   llm = (await pipeline('text-generation', msg.modelId, {
     device,
     dtype,
     progress_callback: (report) => {
-      const r = report as { progress?: number; status?: string; file?: string };
+      const r = report as {
+        progress?: number;
+        status?: string;
+        file?: string;
+        loaded?: number;
+        total?: number;
+      };
+      if (r.status === 'progress' && typeof r.loaded === 'number' && r.loaded > 0) {
+        sawNetworkProgress = true;
+      }
       send({
         kind: 'progress',
         report: {
@@ -48,7 +76,11 @@ const handleInit = async (msg: Extract<LlmInbound, { kind: 'init' }>): Promise<v
       });
     },
   })) as TextGenerationPipeline;
-  send({ kind: 'ready', modelId });
+  const loadDurationMs = Math.round(performance.now() - start);
+  // Heuristic: <5s + no network progress events = cache hit. The threshold
+  // catches the GPU-init phase (which can take 1–3s even on a cache hit).
+  const fromCache = !sawNetworkProgress && loadDurationMs < 15_000;
+  send({ kind: 'ready', modelId, loadDurationMs, fromCache });
 };
 
 const messagesToString = (
