@@ -4,7 +4,7 @@ test.describe('M1 — text tutor scaffold', () => {
   test('home page renders LexiLearn brand and CTAs', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'LexiLearn' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /get started/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /open dashboard/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /skip to tutor/i })).toBeVisible();
   });
 

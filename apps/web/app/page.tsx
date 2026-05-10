@@ -42,7 +42,7 @@ const HomePage = () => (
       </p>
       <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
         <Link
-          href="/onboarding"
+          href="/dashboard"
           style={{
             display: 'inline-block',
             padding: 'var(--space-sm) var(--space-lg)',
@@ -56,10 +56,10 @@ const HomePage = () => (
             letterSpacing: 'var(--tracking-body)',
           }}
         >
-          Get started →
+          Open dashboard →
         </Link>
         <Link
-          href="/tutor"
+          href="/onboarding"
           style={{
             display: 'inline-block',
             padding: 'var(--space-sm) var(--space-lg)',
@@ -74,10 +74,10 @@ const HomePage = () => (
             letterSpacing: 'var(--tracking-body)',
           }}
         >
-          Skip to tutor
+          Set up your level
         </Link>
         <Link
-          href="/items"
+          href="/tutor"
           style={{
             display: 'inline-block',
             padding: 'var(--space-sm) var(--space-lg)',
@@ -91,7 +91,7 @@ const HomePage = () => (
             letterSpacing: 'var(--tracking-body)',
           }}
         >
-          Your items
+          Skip to tutor
         </Link>
       </div>
     </div>
