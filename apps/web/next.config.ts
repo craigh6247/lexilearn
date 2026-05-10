@@ -21,9 +21,7 @@ const nextConfig: NextConfig = {
       sharp: { browser: '@huggingface/transformers' },
     },
   },
-  experimental: {
-    typedRoutes: true,
-  },
+  typedRoutes: true,
   async headers() {
     return [
       {

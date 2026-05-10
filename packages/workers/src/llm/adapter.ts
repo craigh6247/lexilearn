@@ -20,6 +20,17 @@ let nextRequestId = 0;
 
 const newRequestId = (): string => `req-${++nextRequestId}`;
 
+/**
+ * Worker `postMessage` uses the structured-clone algorithm, which refuses
+ * functions, classes, and DOM nodes. The active ContentPack carries methods
+ * (notably `phonicsRules.syllabify`) that are only used on the main thread by
+ * the syllable-display UI — the worker only needs the pack's strings + arrays
+ * for prompt construction. JSON round-trip strips everything non-clonable in
+ * one step and is correct for the data the worker actually consumes.
+ */
+const toSerialisablePack = (pack: ContentPack): ContentPack =>
+  JSON.parse(JSON.stringify(pack)) as ContentPack;
+
 export interface LlmAdapter {
   init(opts: {
     backend: Backend;
@@ -147,7 +158,13 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
           resolve: () => resolve(),
           reject,
         });
-        post({ kind: 'generateTutorResponse', requestId, pack, sessionContext, userInput });
+        post({
+          kind: 'generateTutorResponse',
+          requestId,
+          pack: toSerialisablePack(pack),
+          sessionContext,
+          userInput,
+        });
       }),
     extractItems: (pack, transcript, level, topicTag) =>
       new Promise((resolve, reject) => {
@@ -156,7 +173,14 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
           resolve: (value) => resolve(value as readonly KnowledgeItemCandidate[]),
           reject,
         });
-        post({ kind: 'extractItems', requestId, pack, transcript, level, topicTag });
+        post({
+          kind: 'extractItems',
+          requestId,
+          pack: toSerialisablePack(pack),
+          transcript,
+          level,
+          topicTag,
+        });
       }),
     administeredBenchmark: (pack, exchanges) =>
       new Promise((resolve, reject) => {
@@ -165,7 +189,12 @@ export const createLlmAdapter = (options: LlmAdapterOptions = {}): LlmAdapter =>
           resolve: (value) => resolve(value as LevelResult),
           reject,
         });
-        post({ kind: 'administeredBenchmark', requestId, pack, exchanges });
+        post({
+          kind: 'administeredBenchmark',
+          requestId,
+          pack: toSerialisablePack(pack),
+          exchanges,
+        });
       }),
     terminate: () => {
       if (!worker) return;
