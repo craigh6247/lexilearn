@@ -10,10 +10,13 @@ Requirements: [Bun](https://bun.sh) 1.3.13+ on macOS or Linux.
 
 ```sh
 bun install
+bun run download-models   # one-time, ~900MB total (Gemma 3 1B + Whisper-base)
 bun run dev
 ```
 
 Open http://localhost:3000.
+
+`download-models` mirrors the AI model files into `apps/web/public/models/`. Once present, the workers load locally — no Hugging Face round-trips, no cache invalidation surprises, and you can run fully offline. Files are gitignored. Re-run after `git clone` or when adding a new model.
 
 ## Development
 

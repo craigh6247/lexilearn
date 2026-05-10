@@ -11,9 +11,11 @@ import { cleanTranscript } from './logic/postprocess.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// Persist model weights in the browser Cache API (PRD NFR-09).
+// Local-first model loading via /models/ (see LLM worker). Browser Cache API
+// is the second-tier fallback per NFR-09.
 env.useBrowserCache = true;
-env.allowLocalModels = false;
+env.allowLocalModels = true;
+env.localModelPath = '/models/';
 env.allowRemoteModels = true;
 
 let stt: AutomaticSpeechRecognitionPipeline | null = null;

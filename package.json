@@ -19,6 +19,7 @@
     "storybook": "bun run --cwd packages/ui storybook",
     "e2e": "bunx playwright test --config e2e/playwright.config.ts",
     "convex:dev": "bun run --cwd packages/convex dev",
+    "download-models": "bun run scripts/download-models.ts",
     "prepare": "lefthook install"
   },
   "devDependencies": {

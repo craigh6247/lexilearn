@@ -49,3 +49,7 @@ storybook-static/
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+
+# Self-hosted AI model weights — downloaded by `bun run download-models`,
+# never committed (tens of GB, regenerable from huggingface.co).
+apps/web/public/models/

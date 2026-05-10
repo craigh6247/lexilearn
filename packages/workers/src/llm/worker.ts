@@ -24,11 +24,15 @@ import { buildBenchmarkPrompt, buildExtractionPrompt, buildTutorPrompt } from '.
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// Persist model weights in the browser Cache API (per PRD NFR-09). Defaults
-// should already enable this in a Web Worker context, but pin the contract
-// explicitly so a future Transformers.js change doesn't quietly disable it.
+// Local-first model loading. If the file lives at /models/{modelId}/{path}
+// on our origin (downloaded via `bun run download-models`), it loads from
+// there — no Hugging Face round-trip, no COEP/CORP cache issues, fully
+// offline. Falls back to remote HF when the local file is missing.
+// Per PRD NFR-09, browser Cache API is also enabled as a second-tier cache
+// for any remote fetches that do happen.
 env.useBrowserCache = true;
-env.allowLocalModels = false;
+env.allowLocalModels = true;
+env.localModelPath = '/models/';
 env.allowRemoteModels = true;
 
 let llm: TextGenerationPipeline | null = null;
