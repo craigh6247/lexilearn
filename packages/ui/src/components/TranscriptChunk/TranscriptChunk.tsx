@@ -7,6 +7,10 @@ export interface TranscriptChunkProps {
   readonly chunks: readonly string[];
   readonly streaming?: boolean;
   readonly onPlayAudio?: () => void;
+  /**
+   * Force horizontal alignment. Defaults: learner → right, tutor/system → left.
+   */
+  readonly align?: 'left' | 'right';
 }
 
 const speakerLabel: Record<TranscriptChunkProps['speaker'], string> = {
@@ -20,74 +24,98 @@ export const TranscriptChunk = ({
   chunks,
   streaming,
   onPlayAudio,
-}: TranscriptChunkProps): ReactNode => (
-  <article
-    aria-label={`${speakerLabel[speaker]} message`}
-    style={{
-      backgroundColor: 'var(--color-bg-surface)',
-      border: '1px solid var(--color-border-subtle)',
-      borderRadius: 'var(--radius-md)',
-      padding: 'var(--space-md)',
-      boxShadow: 'var(--elev-1)',
-      maxWidth: 'var(--max-width-prose)',
-      opacity: streaming ? 0.85 : 1,
-      transition: 'opacity var(--duration-fast) var(--easing-standard)',
-    }}
-  >
-    <header
+  align,
+}: TranscriptChunkProps): ReactNode => {
+  const isLearner = speaker === 'learner';
+  const horizontalAlign = align ?? (isLearner ? 'right' : 'left');
+  const bubbleBg = isLearner ? 'var(--color-primary)' : 'var(--color-bg-elevated)';
+  const textColor = isLearner ? 'var(--color-text-on-primary)' : 'var(--color-text-primary)';
+  const labelColor = isLearner ? 'rgba(255,255,255,0.75)' : 'var(--color-text-secondary)';
+
+  return (
+    <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 'var(--space-xs)',
+        justifyContent: horizontalAlign === 'right' ? 'flex-end' : 'flex-start',
+        width: '100%',
       }}
     >
-      <p
+      <article
+        aria-label={`${speakerLabel[speaker]} message`}
         style={{
-          margin: 0,
-          fontSize: 'var(--text-caption)',
-          color: 'var(--color-text-secondary)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.1em',
-          fontWeight: 700,
+          display: 'inline-flex',
+          flexDirection: 'column',
+          gap: 'var(--space-xs)',
+          maxWidth: 'min(80%, var(--max-width-prose))',
+          padding: 'var(--space-sm) var(--space-md)',
+          backgroundColor: bubbleBg,
+          color: textColor,
+          borderRadius: 'var(--radius-lg)',
+          // Asymmetric tail — classic chat bubble shape
+          borderBottomRightRadius: isLearner ? 'var(--radius-sm)' : 'var(--radius-lg)',
+          borderBottomLeftRadius: isLearner ? 'var(--radius-lg)' : 'var(--radius-sm)',
+          boxShadow: 'var(--elev-1)',
+          opacity: streaming ? 0.85 : 1,
+          transition: 'opacity var(--duration-fast) var(--easing-standard)',
         }}
       >
-        {speakerLabel[speaker]}
-      </p>
-      {onPlayAudio ? (
-        <button
-          type="button"
-          onClick={onPlayAudio}
-          aria-label={`Play ${speakerLabel[speaker]} message audio`}
+        {chunks.map((chunk, i) => (
+          <p
+            // biome-ignore lint/suspicious/noArrayIndexKey: chunks are stable within a single render
+            key={i}
+            style={{
+              margin: 0,
+              fontSize: 'var(--text-body-lg)',
+              lineHeight: 'var(--line-body)',
+              letterSpacing: 'var(--tracking-body)',
+              color: textColor,
+            }}
+          >
+            {chunk}
+          </p>
+        ))}
+        <div
           style={{
-            minWidth: 32,
-            minHeight: 32,
-            backgroundColor: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--color-primary)',
-            fontSize: 'var(--text-body-lg)',
+            display: 'flex',
+            justifyContent: isLearner ? 'flex-end' : 'space-between',
+            alignItems: 'center',
+            gap: 'var(--space-sm)',
+            marginTop: 'var(--space-2xs)',
           }}
         >
-          ▶
-        </button>
-      ) : null}
-    </header>
-    {chunks.map((chunk, i) => (
-      <p
-        // biome-ignore lint/suspicious/noArrayIndexKey: chunks are stable within a single render
-        key={i}
-        style={{
-          margin: 0,
-          marginTop: i > 0 ? 'var(--space-md)' : 0,
-          fontSize: 'var(--text-body-lg)',
-          lineHeight: 'var(--line-body)',
-          letterSpacing: 'var(--tracking-body)',
-          color: 'var(--color-text-primary)',
-        }}
-      >
-        {chunk}
-      </p>
-    ))}
-  </article>
-);
+          {!isLearner && onPlayAudio ? (
+            <button
+              type="button"
+              onClick={onPlayAudio}
+              aria-label={`Play ${speakerLabel[speaker]} message audio`}
+              style={{
+                minWidth: 32,
+                minHeight: 32,
+                backgroundColor: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--color-primary)',
+                fontSize: 'var(--text-body)',
+                padding: 0,
+              }}
+            >
+              ▶
+            </button>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <span
+            style={{
+              fontSize: 'var(--text-caption)',
+              color: labelColor,
+              textTransform: 'lowercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            {speakerLabel[speaker]}
+          </span>
+        </div>
+      </article>
+    </div>
+  );
+};
