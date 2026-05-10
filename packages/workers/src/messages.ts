@@ -82,3 +82,43 @@ export type LlmOutbound =
       readonly requestId?: string;
       readonly message: string;
     };
+
+/* ---------- STT ---------- */
+
+export type SttInbound =
+  | {
+      readonly kind: 'init';
+      readonly backend: Backend;
+      readonly modelId: string;
+    }
+  | {
+      readonly kind: 'transcribe';
+      readonly requestId: string;
+      /** PCM Float32, 16 kHz mono. */
+      readonly pcm: Float32Array;
+      readonly languageHint?: string;
+    }
+  | {
+      readonly kind: 'terminate';
+    };
+
+export type SttOutbound =
+  | {
+      readonly kind: 'progress';
+      readonly report: ProgressReport;
+    }
+  | {
+      readonly kind: 'ready';
+      readonly modelId: string;
+    }
+  | {
+      readonly kind: 'transcript';
+      readonly requestId: string;
+      readonly text: string;
+      readonly durationMs: number;
+    }
+  | {
+      readonly kind: 'error';
+      readonly requestId?: string;
+      readonly message: string;
+    };

@@ -1,6 +1,6 @@
 'use client';
 
-import { type LlmAdapter, type ProgressReport, createLlmAdapter } from '@lexilearn/workers';
+import type { LlmAdapter, ProgressReport } from '@lexilearn/workers';
 import {
   type ReactNode,
   createContext,
@@ -46,27 +46,29 @@ export const LlmProvider = ({ children }: { children: ReactNode }) => {
     if (initInFlightRef.current) return initInFlightRef.current;
     setStatus('loading');
     setError(undefined);
-    const adapter = createLlmAdapter();
-    adapterRef.current = adapter;
-    initInFlightRef.current = adapter
-      .init({
-        backend,
-        modelId: DEFAULT_MODEL_ID,
-        onProgress: (report) => setProgress(report),
-      })
-      .then(() => {
+    initInFlightRef.current = (async () => {
+      try {
+        // Lazy chunk — keeps WebLLM (and onnxruntime via the worker entry) out
+        // of the page entry bundle.
+        const mod = await import('@lexilearn/workers/llm');
+        const adapter = mod.createLlmAdapter();
+        adapterRef.current = adapter;
+        await adapter.init({
+          backend,
+          modelId: DEFAULT_MODEL_ID,
+          onProgress: (report) => setProgress(report),
+        });
         setStatus('ready');
         setProgress(undefined);
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         setError(message);
         setStatus('error');
         adapterRef.current = null;
-      })
-      .finally(() => {
+      } finally {
         initInFlightRef.current = null;
-      });
+      }
+    })();
     return initInFlightRef.current;
   }, [backend, status]);
 

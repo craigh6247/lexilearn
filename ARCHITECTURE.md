@@ -162,6 +162,8 @@ Append a row each time an architectural decision is made or revised. Date in ISO
 | 2026-05-10 | Worker logic split: `logic/` (unit) + `worker.ts` (E2E) | Achieves 80% coverage without WebGPU in CI | — |
 | 2026-05-10 | Per-package coverage thresholds, not aggregate | Prevents one well-tested package masking a bare one | — |
 | 2026-05-10 | Cloud LLM proxy is a Next.js Route Handler, not a separate Bun server | Simpler ops; same Bun runtime | PRD §7.2 (which kept it separate) |
+| 2026-05-10 | Workers package's main entry only re-exports pure utilities and types; heavy adapters import from subpath barrels (`@lexilearn/workers/llm`, `/stt`) | Webpack walks every static import edge in Next.js builds. Re-exporting `createLlmAdapter` / `createSttAdapter` from the main entry pulled WebLLM and Transformers.js into every page bundle (and broke the build on Transformers.js's dynamic-require surface). Constraining the main entry keeps consumer bundles small and bypasses webpack's resolution issue. | Original `packages/workers/src/index.ts` design |
+| 2026-05-10 | M2 STT runtime stubbed; live Transformers.js Whisper deferred to a follow-up | Webpack 5 (Next.js 15) cannot statically resolve Transformers.js v3 dynamic-require paths in the worker bundle. The architectural surface (worker shell, adapter, logic, message contracts, tests) ships in M2 and is fully unit-tested; live wiring requires either a custom Worker entry point in `apps/web/public/` or migration to Turbopack for `next build`. Tracked as a follow-up. Voice-input UI surfaces the state to the user; text tutor (FR-TT-02) remains the working path. | n/a — initial M2 plan |
 
 ## 8. Things explicitly NOT in scope (architectural)
 

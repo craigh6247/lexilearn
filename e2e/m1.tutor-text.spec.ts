@@ -14,7 +14,9 @@ test.describe('M1 — text tutor scaffold', () => {
 
   test('?pack=domain-compsci switches the active pack heading', async ({ page }) => {
     await page.goto('/tutor?pack=domain-compsci');
-    await expect(page.getByRole('heading', { level: 1, name: 'Computer science concepts' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Computer science concepts' }),
+    ).toBeVisible();
   });
 
   test('cream theme + 18px+ body floor (FR-AX-02)', async ({ page }) => {

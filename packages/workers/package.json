@@ -9,13 +9,17 @@
   "exports": {
     ".": "./src/index.ts",
     "./llm": "./src/llm/index.ts",
-    "./llm/worker": "./src/llm/worker.ts"
+    "./llm/worker": "./src/llm/worker.ts",
+    "./stt": "./src/stt/index.ts",
+    "./stt/worker": "./src/stt/worker.ts",
+    "./tts": "./src/tts/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.3.0",
     "@lexilearn/content": "workspace:*",
     "@mlc-ai/web-llm": "0.2.79"
   },
