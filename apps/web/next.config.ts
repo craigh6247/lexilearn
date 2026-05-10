@@ -28,7 +28,14 @@ const nextConfig: NextConfig = {
         source: '/(.*)',
         headers: [
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          // `credentialless` (vs `require-corp`) keeps cross-origin isolation
+          // intact for WebGPU/SharedArrayBuffer while letting cross-origin
+          // no-credentials responses (Hugging Face / xethub model weights)
+          // land in the browser Cache API. With `require-corp`, HF responses
+          // load fine but `cache.put()` silently rejects them because they
+          // don't carry `Cross-Origin-Resource-Policy: cross-origin`. That
+          // re-downloaded the model every page reload.
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
           { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
         ],
       },

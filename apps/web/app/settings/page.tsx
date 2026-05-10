@@ -295,7 +295,19 @@ const RadioRow = ({ name, label, value, onChange, options }: RadioRowProps) => (
  * Clears every Cache API entry whose URL points at a known model host. Forces
  * the next worker init to re-download. Reports what it deleted.
  */
-const MODEL_HOSTS = ['huggingface.co', 'cdn-lfs.huggingface.co', 'cdn-lfs.hf.co'] as const;
+/**
+ * Hosts that serve cached AI model weights. Includes:
+ * - huggingface.co — config + tokenizer files + small assets
+ * - cdn-lfs.{huggingface.co,hf.co} — legacy LFS-stored model files
+ * - cas-bridge.xethub.hf.co — current HF Xet content-addressed storage
+ *   (where Gemma 4 / Whisper / most current model weights live)
+ */
+const MODEL_HOSTS = [
+  'huggingface.co',
+  'cdn-lfs.huggingface.co',
+  'cdn-lfs.hf.co',
+  'cas-bridge.xethub.hf.co',
+] as const;
 
 const ClearModelsButton = (): ReactNode => {
   const [busy, setBusy] = useState(false);
