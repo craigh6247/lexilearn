@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@convex-dev/auth": "0.0.79",
+    "convex": "1.18.2",
     "next": "15.1.4",
     "react": "19.0.0",
     "react-dom": "19.0.0"
@@ -18,6 +20,7 @@
   "devDependencies": {
     "@lexilearn/config": "workspace:*",
     "@lexilearn/content": "workspace:*",
+    "@lexilearn/convex": "workspace:*",
     "@lexilearn/srs": "workspace:*",
     "@lexilearn/ui": "workspace:*",
     "@lexilearn/workers": "workspace:*",

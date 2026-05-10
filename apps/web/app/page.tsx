@@ -40,23 +40,60 @@ const HomePage = () => (
       >
         Two packs ship today: Spanish (default) and Computer science. Voice and STT/TTS land in M2.
       </p>
-      <Link
-        href="/tutor"
-        style={{
-          display: 'inline-block',
-          padding: 'var(--space-sm) var(--space-lg)',
-          minHeight: 48,
-          backgroundColor: 'var(--color-primary)',
-          color: 'var(--color-text-on-primary)',
-          textDecoration: 'none',
-          borderRadius: 'var(--radius-md)',
-          fontSize: 'var(--text-body)',
-          fontWeight: 700,
-          letterSpacing: 'var(--tracking-body)',
-        }}
-      >
-        Start text tutor →
-      </Link>
+      <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
+        <Link
+          href="/onboarding"
+          style={{
+            display: 'inline-block',
+            padding: 'var(--space-sm) var(--space-lg)',
+            minHeight: 48,
+            backgroundColor: 'var(--color-primary)',
+            color: 'var(--color-text-on-primary)',
+            textDecoration: 'none',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-body)',
+            fontWeight: 700,
+            letterSpacing: 'var(--tracking-body)',
+          }}
+        >
+          Get started →
+        </Link>
+        <Link
+          href="/tutor"
+          style={{
+            display: 'inline-block',
+            padding: 'var(--space-sm) var(--space-lg)',
+            minHeight: 48,
+            backgroundColor: 'var(--color-bg-surface)',
+            color: 'var(--color-text-primary)',
+            border: '2px solid var(--color-border-strong)',
+            textDecoration: 'none',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-body)',
+            fontWeight: 700,
+            letterSpacing: 'var(--tracking-body)',
+          }}
+        >
+          Skip to tutor
+        </Link>
+        <Link
+          href="/items"
+          style={{
+            display: 'inline-block',
+            padding: 'var(--space-sm) var(--space-lg)',
+            minHeight: 48,
+            backgroundColor: 'transparent',
+            color: 'var(--color-text-primary)',
+            textDecoration: 'underline',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-body)',
+            fontWeight: 700,
+            letterSpacing: 'var(--tracking-body)',
+          }}
+        >
+          Your items
+        </Link>
+      </div>
     </div>
   </main>
 );

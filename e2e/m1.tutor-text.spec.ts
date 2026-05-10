@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('M1 — text tutor scaffold', () => {
-  test('home page renders LexiLearn brand and CTA', async ({ page }) => {
+  test('home page renders LexiLearn brand and CTAs', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'LexiLearn' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /start text tutor/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /get started/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /skip to tutor/i })).toBeVisible();
   });
 
   test('tutor page defaults to the Spanish pack', async ({ page }) => {

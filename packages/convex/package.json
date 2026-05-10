@@ -1,0 +1,32 @@
+{
+  "name": "@lexilearn/convex",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "./convex/_generated/api.js",
+  "types": "./convex/_generated/api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./convex/_generated/api.d.ts",
+      "default": "./convex/_generated/api.js"
+    },
+    "./schema": "./convex/schema.ts",
+    "./types": "./types.ts"
+  },
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "typecheck": "echo 'skipped — Convex codegen runs its own typecheck via bunx convex dev'",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "0.0.79",
+    "@lexilearn/srs": "workspace:*",
+    "convex": "1.18.2"
+  },
+  "devDependencies": {
+    "@lexilearn/config": "workspace:*",
+    "convex-test": "0.0.34"
+  }
+}

@@ -1,10 +1,13 @@
 'use client';
 
-import type { ContentPack, Exchange } from '@lexilearn/content';
+import type { ContentPack, Exchange, KnowledgeItemCandidate } from '@lexilearn/content';
+import { Button } from '@lexilearn/ui';
 import { chunkResponse } from '@lexilearn/workers';
 import { type FormEvent, useCallback, useState } from 'react';
 import { useLlm } from '../app/providers/LlmProvider.tsx';
 import { usePack } from '../app/providers/PackProvider.tsx';
+import { localItemsStore } from '../lib/items-store.ts';
+import { ExtractionConfirm } from './items/ExtractionConfirm.tsx';
 
 interface DisplayChunk {
   readonly id: string;
@@ -15,7 +18,7 @@ interface DisplayChunk {
 const NEW_ITEMS_PER_TURN = 5;
 
 export const TextTutor = () => {
-  const { pack } = usePack();
+  const { pack, packId } = usePack();
   const { adapter, status } = useLlm();
   const [topicTag] = useState<string>(pack.topicPacks[0]?.id ?? 'general');
   const [level] = useState<string>(pack.levelScale.labels[0] ?? 'A1');
@@ -23,6 +26,37 @@ export const TextTutor = () => {
   const [streamingText, setStreamingText] = useState<string>('');
   const [input, setInput] = useState<string>('');
   const [busy, setBusy] = useState<boolean>(false);
+  const [pendingCandidates, setPendingCandidates] = useState<
+    readonly KnowledgeItemCandidate[] | null
+  >(null);
+  const [extracting, setExtracting] = useState<boolean>(false);
+  const [savedCount, setSavedCount] = useState<number | null>(null);
+
+  const onEndSession = useCallback(async () => {
+    if (!adapter || extracting || transcript.length === 0) return;
+    setExtracting(true);
+    const transcriptStr = transcript
+      .flatMap((d) => d.chunks.map((c) => `${d.speaker === 'tutor' ? 'Tutor' : 'You'}: ${c}`))
+      .join('\n');
+    try {
+      const items = await adapter.extractItems(pack as ContentPack, transcriptStr, level, topicTag);
+      setPendingCandidates(items);
+    } catch {
+      // Extraction is best-effort; show empty list so the user can dismiss cleanly.
+      setPendingCandidates([]);
+    } finally {
+      setExtracting(false);
+    }
+  }, [adapter, extracting, level, pack, topicTag, transcript]);
+
+  const onConfirmCandidates = useCallback(
+    (chosen: readonly KnowledgeItemCandidate[]) => {
+      const created = localItemsStore.addMany(packId, chosen, 'auto');
+      setSavedCount(created.length);
+      setPendingCandidates(null);
+    },
+    [packId],
+  );
 
   const onSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -96,6 +130,30 @@ export const TextTutor = () => {
           <TranscriptBlock speaker="tutor" chunks={chunkResponse(streamingText)} streaming />
         ) : null}
       </div>
+      {pendingCandidates ? (
+        <ExtractionConfirm
+          candidates={pendingCandidates}
+          onConfirm={onConfirmCandidates}
+          onDismiss={() => setPendingCandidates(null)}
+        />
+      ) : null}
+
+      {savedCount !== null && savedCount > 0 ? (
+        <p
+          style={{
+            margin: 0,
+            padding: 'var(--space-md)',
+            backgroundColor: 'rgba(47, 133, 90, 0.12)',
+            borderLeft: '4px solid var(--color-success)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--color-text-primary)',
+            fontSize: 'var(--text-body)',
+          }}
+        >
+          Saved {savedCount} item{savedCount === 1 ? '' : 's'} to your list.
+        </p>
+      ) : null}
+
       <form
         onSubmit={onSubmit}
         style={{ display: 'flex', gap: 'var(--space-sm)', maxWidth: 'var(--max-width-prose)' }}
@@ -144,6 +202,13 @@ export const TextTutor = () => {
           Send
         </button>
       </form>
+      {transcript.length > 0 && !pendingCandidates ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="secondary" onClick={onEndSession} disabled={extracting}>
+            {extracting ? 'Reviewing transcript…' : 'End session and review vocabulary'}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 };
