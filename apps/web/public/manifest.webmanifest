@@ -1,0 +1,10 @@
+{
+  "name": "LexiLearn",
+  "short_name": "LexiLearn",
+  "description": "Dyslexia-first adaptive learning. Voice-native. Runs in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF6EC",
+  "theme_color": "#FBF6EC",
+  "icons": []
+}

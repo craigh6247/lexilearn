@@ -1,0 +1,188 @@
+/* LexiLearn global styles — single source of truth mirrors DESIGN.md.
+   CSS variables drive both Cream (default) and Dark themes plus three size themes. */
+
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Brand */
+  --color-primary: #1f6fb2;
+  --color-primary-hover: #185889;
+  --color-primary-press: #114669;
+
+  /* Rating colours (FR-PM-04) */
+  --color-rating-easy: #2b6cb0;
+  --color-rating-got-it: #2f855a;
+  --color-rating-hard: #b7791f;
+  --color-rating-missed: #b2533f;
+
+  /* Semantic */
+  --color-success: #2f855a;
+  --color-info: #2b6cb0;
+  --color-warning: #b7791f;
+  --color-danger: #c53030;
+
+  /* Accent */
+  --color-voice-active: #c26b3b;
+  --color-side-quest: #6b46c1;
+  --color-streak: #d69e2e;
+
+  /* Spacing (8-pt grid) */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Motion (≤300ms cap) */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 300ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-emphasised: cubic-bezier(0.3, 0, 0, 1);
+
+  /* Layout */
+  --max-width-prose: 65ch;
+  --max-width-app: 1200px;
+
+  /* Typography — fonts and base */
+  --font-default: "OpenDyslexic", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-alternate: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Size theme multiplier — toggled via [data-size]. Default = 1×. */
+  --size-multiplier: 1;
+
+  /* Type scale — base px values; multiplied at use site via calc(). */
+  --text-display: calc(48px * var(--size-multiplier));
+  --text-h1: calc(40px * var(--size-multiplier));
+  --text-h2: calc(32px * var(--size-multiplier));
+  --text-h3: calc(26px * var(--size-multiplier));
+  --text-h4: calc(22px * var(--size-multiplier));
+  --text-body-lg: calc(20px * var(--size-multiplier));
+  --text-body: calc(18px * var(--size-multiplier));
+  --text-caption: calc(16px * var(--size-multiplier));
+
+  /* Line and letter spacing (FR-AX-10) */
+  --line-body: 1.65;
+  --line-heading: 1.3;
+  --tracking-body: 0.12em;
+  --tracking-heading: 0.04em;
+
+  /* Touch targets */
+  --target-min: 48px;
+  --target-rating: 64px;
+  --target-voice-primary: 96px;
+}
+
+[data-size="large"] {
+  --size-multiplier: 1.22;
+}
+
+[data-size="extra-large"] {
+  --size-multiplier: 1.44;
+}
+
+[data-theme="cream"],
+:root {
+  --color-bg-canvas: #fbf6ec;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #f5efdf;
+  --color-bg-sunken: #f1ead6;
+  --color-border-subtle: #e5ddc9;
+  --color-border-strong: #c9bea3;
+  --color-text-primary: #1f2937;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #6b7280;
+  --color-text-on-primary: #ffffff;
+  --color-primary-soft: #e0edf7;
+  --elev-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.06);
+  --elev-2: 0 4px 8px rgba(15, 23, 42, 0.06);
+  --elev-3: 0 12px 24px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] {
+  --color-bg-canvas: #11151c;
+  --color-bg-surface: #1c2230;
+  --color-bg-elevated: #242b3b;
+  --color-bg-sunken: #0c1018;
+  --color-border-subtle: #2d3548;
+  --color-border-strong: #3f4861;
+  --color-text-primary: #f4efe2;
+  --color-text-secondary: #c7ceda;
+  --color-text-muted: #94a0b5;
+  --color-text-on-primary: #ffffff;
+  --color-primary-soft: #1a3047;
+  --elev-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.09);
+  --elev-2: 0 4px 8px rgba(15, 23, 42, 0.09);
+  --elev-3: 0 12px 24px rgba(15, 23, 42, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-default);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  letter-spacing: var(--tracking-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+}
+
+/* Prefers-reduced-motion override (DESIGN.md §Motion) */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Visible focus on every interactive element — never remove (DESIGN.md §Touch targets and focus) */
+:focus-visible {
+  outline: 2px solid var(--color-border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

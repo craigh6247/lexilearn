@@ -1,0 +1,25 @@
+pre-commit:
+  parallel: true
+  commands:
+    fmt-check:
+      glob: "*.{js,jsx,ts,tsx,json,css}"
+      run: bunx biome format --no-errors-on-unmatched {staged_files}
+    lint:
+      glob: "*.{js,jsx,ts,tsx}"
+      run: bunx biome lint --no-errors-on-unmatched {staged_files}
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: bun run typecheck
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        msg=$(head -1 "{1}")
+        echo "$msg" | grep -qE '^(feat|fix|chore|docs|refactor|test|build|ci|perf|style|revert)(\([a-z0-9-]+\))?!?: .+' || {
+          echo "Commit message must follow Conventional Commits format:"
+          echo "  <type>(<scope>): <description>"
+          echo "  e.g. 'feat(content): add lang-french pack'"
+          echo "Types: feat, fix, chore, docs, refactor, test, build, ci, perf, style, revert"
+          exit 1
+        }
