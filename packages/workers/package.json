@@ -19,9 +19,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.3.0",
-    "@lexilearn/content": "workspace:*",
-    "@mlc-ai/web-llm": "0.2.79"
+    "@huggingface/transformers": "4.2.0",
+    "@lexilearn/content": "workspace:*"
   },
   "devDependencies": {
     "@lexilearn/config": "workspace:*"

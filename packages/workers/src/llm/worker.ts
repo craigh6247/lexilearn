@@ -1,88 +1,120 @@
 /// <reference lib="webworker" />
 
 /**
- * LLM Web Worker shell. Runs WebLLM in a dedicated worker, off the main thread
- * (NFR-07). This file is the postMessage glue — pure logic lives in ./logic/.
+ * LLM Web Worker shell. Runs Transformers.js text-generation off the main thread
+ * (NFR-07). Default model: `onnx-community/gemma-4-E2B-it-ONNX` (matches the
+ * webml-community Gemma 4 WebGPU reference).
  *
- * Tested by Playwright E2E only (worker shells are not unit-testable without
- * mocking WebGPU; per-package coverage gate excludes this file — see CLAUDE.md §5).
+ * Pure logic in ./logic/. Tested by Playwright integration only (worker shells
+ * cannot be unit-tested without mocking WebGPU; per-package coverage gate
+ * excludes this file — see CLAUDE.md §5).
  */
 
-import {
-  type ChatCompletionMessageParam,
-  CreateMLCEngine,
-  type MLCEngineInterface,
-} from '@mlc-ai/web-llm';
-import { buildBenchmarkPrompt, buildExtractionPrompt, buildTutorPrompt } from './logic/prompts.ts';
-import { parseBenchmarkResponse, parseExtractionResponse } from './logic/parse.ts';
+import { type TextGenerationPipeline, TextStreamer, pipeline } from '@huggingface/transformers';
 import type { LlmInbound, LlmOutbound } from '../messages.ts';
+import { chunkResponse } from './logic/chunking.ts';
+import { parseBenchmarkResponse, parseExtractionResponse } from './logic/parse.ts';
+import { buildBenchmarkPrompt, buildExtractionPrompt, buildTutorPrompt } from './logic/prompts.ts';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-let engine: MLCEngineInterface | null = null;
+let llm: TextGenerationPipeline | null = null;
 let modelId = '';
 
-const send = (message: LlmOutbound): void => {
-  self.postMessage(message);
+const send = (m: LlmOutbound): void => {
+  self.postMessage(m);
 };
 
-const ensureEngine = (): MLCEngineInterface => {
-  if (!engine) throw new Error('LLM worker not initialised — send {kind:"init"} first');
-  return engine;
+const ensureLlm = (): TextGenerationPipeline => {
+  if (!llm) throw new Error('LLM worker not initialised — send {kind:"init"} first');
+  return llm;
 };
 
 const handleInit = async (msg: Extract<LlmInbound, { kind: 'init' }>): Promise<void> => {
   modelId = msg.modelId;
-  engine = await CreateMLCEngine(msg.modelId, {
-    initProgressCallback: (report) => {
-      send({ kind: 'progress', report: { progress: report.progress, text: report.text } });
+  const device = msg.backend === 'webgpu' ? 'webgpu' : 'wasm';
+  const dtype = msg.backend === 'webgpu' ? 'q4f16' : 'q4';
+  llm = (await pipeline('text-generation', msg.modelId, {
+    device,
+    dtype,
+    progress_callback: (report) => {
+      const r = report as { progress?: number; status?: string; file?: string };
+      send({
+        kind: 'progress',
+        report: {
+          progress: typeof r.progress === 'number' ? r.progress / 100 : 0,
+          text: `${r.status ?? 'Loading'} ${r.file ?? ''}`.trim(),
+        },
+      });
     },
-  });
+  })) as TextGenerationPipeline;
   send({ kind: 'ready', modelId });
+};
+
+const messagesToString = (
+  messages: readonly { role: 'system' | 'user' | 'assistant'; content: string }[],
+  tokenizer: TextGenerationPipeline['tokenizer'],
+): string => {
+  // Use the model's chat template if available — Gemma 4 ships one.
+  const applied = tokenizer.apply_chat_template(messages as never, {
+    tokenize: false,
+    add_generation_prompt: true,
+  });
+  return typeof applied === 'string' ? applied : String(applied);
 };
 
 const handleTutor = async (
   msg: Extract<LlmInbound, { kind: 'generateTutorResponse' }>,
 ): Promise<void> => {
-  const e = ensureEngine();
+  const e = ensureLlm();
   const messages = buildTutorPrompt(msg.pack, msg.sessionContext, msg.userInput);
-  const stream = await e.chat.completions.create({
-    messages: messages as ChatCompletionMessageParam[],
-    stream: true,
-    temperature: 0.7,
+  const prompt = messagesToString(messages, e.tokenizer);
+  const streamer = new TextStreamer(e.tokenizer, {
+    skip_prompt: true,
+    skip_special_tokens: true,
+    callback_function: (text: string) => {
+      if (text) send({ kind: 'chunk', requestId: msg.requestId, text, done: false });
+    },
   });
-  for await (const part of stream) {
-    const delta = part.choices[0]?.delta.content ?? '';
-    if (delta) send({ kind: 'chunk', requestId: msg.requestId, text: delta, done: false });
-  }
+  await e(prompt, {
+    max_new_tokens: 256,
+    temperature: 0.7,
+    do_sample: true,
+    streamer,
+  });
   send({ kind: 'chunk', requestId: msg.requestId, text: '', done: true });
 };
 
 const handleExtract = async (msg: Extract<LlmInbound, { kind: 'extractItems' }>): Promise<void> => {
-  const e = ensureEngine();
+  const e = ensureLlm();
   const messages = buildExtractionPrompt(msg.pack, msg.transcript, msg.level, msg.topicTag);
-  const result = await e.chat.completions.create({
-    messages: messages as ChatCompletionMessageParam[],
-    response_format: { type: 'json_object' },
+  const prompt = messagesToString(messages, e.tokenizer);
+  const result = (await e(prompt, {
+    max_new_tokens: 512,
     temperature: 0.3,
-  });
-  const text = result.choices[0]?.message.content ?? '';
-  const items = parseExtractionResponse(text, msg.pack, msg.topicTag);
+    do_sample: false,
+  })) as ReadonlyArray<{ generated_text: string }>;
+  const text = result[0]?.generated_text ?? '';
+  // Strip the prompt prefix so the parser only sees the model output.
+  const reply = text.startsWith(prompt) ? text.slice(prompt.length) : text;
+  const items = parseExtractionResponse(reply, msg.pack, msg.topicTag);
   send({ kind: 'extractionResult', requestId: msg.requestId, items });
 };
 
 const handleBenchmark = async (
   msg: Extract<LlmInbound, { kind: 'administeredBenchmark' }>,
 ): Promise<void> => {
-  const e = ensureEngine();
+  const e = ensureLlm();
   const messages = buildBenchmarkPrompt(msg.pack, msg.exchanges);
-  const result = await e.chat.completions.create({
-    messages: messages as ChatCompletionMessageParam[],
-    response_format: { type: 'json_object' },
+  const prompt = messagesToString(messages, e.tokenizer);
+  const result = (await e(prompt, {
+    max_new_tokens: 256,
     temperature: 0.2,
-  });
-  const text = result.choices[0]?.message.content ?? '';
-  const parsed = parseBenchmarkResponse(text, msg.pack);
+    do_sample: false,
+  })) as ReadonlyArray<{ generated_text: string }>;
+  const text = result[0]?.generated_text ?? '';
+  const reply = text.startsWith(prompt) ? text.slice(prompt.length) : text;
+  const parsed = parseBenchmarkResponse(reply, msg.pack);
   send({ kind: 'benchmarkResult', requestId: msg.requestId, result: parsed });
 };
 
@@ -103,7 +135,7 @@ self.addEventListener('message', (event: MessageEvent<LlmInbound>) => {
         await handleBenchmark(msg);
         return;
       case 'terminate':
-        engine = null;
+        llm = null;
         self.close();
         return;
     }
@@ -114,3 +146,6 @@ self.addEventListener('message', (event: MessageEvent<LlmInbound>) => {
     send({ kind: 'error', message, ...(requestId ? { requestId } : {}) });
   });
 });
+
+// silence unused-import lint if chunkResponse isn't directly referenced
+void chunkResponse;

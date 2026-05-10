@@ -13,7 +13,11 @@ import {
 } from 'react';
 import { useBackend } from './BackendProvider.tsx';
 
-const DEFAULT_MODEL_ID = 'gemma-2-2b-it-q4f16_1-MLC';
+// Gemma 4 E2B (multimodal: text + audio) via Transformers.js v4. Matches the
+// webml-community Gemma 4 WebGPU reference space.
+// https://huggingface.co/spaces/webml-community/Gemma-4-WebGPU
+// ~1.5–2GB download (q4f16 decoder), then cached in the browser Cache API.
+const DEFAULT_MODEL_ID = 'onnx-community/gemma-4-E2B-it-ONNX';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
